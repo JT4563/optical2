@@ -1,9 +1,7 @@
-const express = require('express');
-const router = express.Router();
-const { createInvoiceTransactional, generateInvoicePdfBuffer, sendInvoiceViaWhatsApp } = require('../services/invoice.service');
+const { createInvoiceTransactional, sendInvoiceViaWhatsApp } = require('../services/invoice.service');
 
 // Create invoice (decrements stock atomically)
-router.post('/', async (req, res) => {
+const createInvoice = async (req, res) => {
   try {
     const payload = req.body; // shopId, createdBy, customerName, items: [{asku, qty, rate}]
     const invoice = await createInvoiceTransactional(payload);
@@ -12,10 +10,10 @@ router.post('/', async (req, res) => {
     console.error(err);
     return res.status(500).json({ error: err.message });
   }
-});
+};
 
 // Send invoice via WhatsApp (generate PDF in-memory, upload to S3, send)
-router.post('/:id/send-whatsapp', async (req, res) => {
+const sendWhatsApp = async (req, res) => {
   try {
     const { id } = req.params;
     const { phone } = req.body;
@@ -27,6 +25,9 @@ router.post('/:id/send-whatsapp', async (req, res) => {
     console.error(err);
     return res.status(500).json({ error: err.message });
   }
-});
+};
 
-module.exports = router;
+module.exports = {
+  createInvoice,
+  sendWhatsApp,
+};

@@ -1,11 +1,9 @@
-const express = require('express');
-const router = express.Router();
 const { generateAndSaveBarcode, generatePngBuffer } = require('../services/barcode.service');
 const { printBufferToThermal } = require('../lib/thermal-wrapper');
 const { prisma } = require('../prisma');
 
 // Generate code and register Barcode row (no image stored)
-router.post('/generate', async (req, res) => {
+const generateBarcode = async (req, res) => {
   try {
     const { productId, format } = req.body;
     if (!productId) return res.status(400).json({ error: 'productId required' });
@@ -16,10 +14,10 @@ router.post('/generate', async (req, res) => {
     console.error(err);
     return res.status(500).json({ error: err.message });
   }
-});
+};
 
 // Print barcode label immediately to thermal printer
-router.post('/print', async (req, res) => {
+const printBarcode = async (req, res) => {
   try {
     const { productId, format, printerInterface } = req.body;
     if (!productId) return res.status(400).json({ error: 'productId required' });
@@ -42,6 +40,9 @@ router.post('/print', async (req, res) => {
     console.error(err);
     return res.status(500).json({ error: err.message });
   }
-});
+};
 
-module.exports = router;
+module.exports = {
+  generateBarcode,
+  printBarcode,
+};

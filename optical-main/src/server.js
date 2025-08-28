@@ -2,8 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const bodyParser = require("body-parser");
-const barcodeRouter = require("./controllers/barcode.controller");
-const invoiceRouter = require("./controllers/invoice.controller");
+const mainRouter = require("./routes");
 
 const app = express();
 // Allow requests from frontend (Vite dev server)
@@ -20,8 +19,7 @@ app.get("/api/v1/ping", (req, res) => {
   res.json({ ok: true, message: "Backend is reachable" });
 });
 
-app.use("/api/v1/barcode", barcodeRouter);
-app.use("/api/v1/invoices", invoiceRouter);
+app.use("/api/v1", mainRouter);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
