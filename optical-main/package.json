@@ -1,0 +1,29 @@
+{
+  "name": "staff-portal-backend",
+  "version": "1.0.0",
+  "description": "Staff Portal backend scaffold - Express + Prisma + barcode + invoice flows",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "nodemon --watch src -e js,env --exec node src/server.js",
+    "start": "node src/server.js",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev --name init"
+  },
+  "dependencies": {
+    "@prisma/client": "^4.15.0",
+    "aws-sdk": "^2.1412.0",
+    "body-parser": "^2.2.0",
+    "bwip-js": "^2.0.10",
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.3",
+    "express": "^4.18.2",
+    "node-thermal-printer": "^2.0.0",
+    "nodemon": "^2.0.22",
+    "puppeteer": "^21.3.0",
+    "twilio": "^4.6.0",
+    "zod": "^3.21.4"
+  },
+  "devDependencies": {
+    "prisma": "^4.15.0"
+  }
+}

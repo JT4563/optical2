@@ -1,0 +1,281 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String
+  name          String
+  role          UserRole
+  shopId        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  shop           Shop?           @relation(fields: [shopId], references: [id])
+  sessions       Session[]
+  attendances    Attendance[]
+  auditLogs      AuditLog[]
+  stockMovements StockMovement[]
+  invoices       Invoice[]       @relation("UserInvoices")
+  appointments   Appointment[]   @relation("DoctorAppointments")
+  prescriptions  Prescription[]  @relation("DoctorPrescriptions")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  userId       String
+  refreshToken String
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+enum UserRole {
+  ADMIN
+  SHOP_OWNER
+  STAFF
+  DOCTOR
+}
+
+model Shop {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  address   String?
+  phone     String?
+  createdAt DateTime @default(now())
+
+  users        User[]
+  inventories  Inventory[] 
+  appointments Appointment[]
+  invoices     Invoice[]
+}
+
+model Company {
+  id        String @id @default(cuid())
+  name      String @unique
+  createdAt DateTime @default(now())
+
+  categories Category[]
+  products   Product[]
+}
+
+model Category {
+  id        String  @id @default(cuid())
+  name      String
+  companyId String
+  createdAt DateTime @default(now())
+
+  company  Company  @relation(fields: [companyId], references: [id])
+  products Product[]
+}
+
+model Product {
+  id           String   @id @default(cuid())
+  sku          String   @unique
+  asku         String   @unique
+  name         String
+  companyId    String
+  categoryId   String
+  defaultPrice Decimal  @db.Decimal @default("0")
+  barcode      Barcode?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  company       Company     @relation(fields: [companyId], references: [id])
+  category      Category    @relation(fields: [categoryId], references: [id])
+  inventoryItems Inventory[]
+  invoiceItems   InvoiceItem[]
+}
+
+model Barcode {
+  id         String @id @default(cuid())
+  code       String @unique
+  format     BarcodeFormat
+  productId  String? @unique
+  createdAt  DateTime @default(now())
+
+  product Product? @relation(fields:[productId], references:[id])
+}
+
+enum BarcodeFormat {
+  CODE128
+  EAN13
+  QR
+  CUSTOM
+}
+
+model Inventory {
+  id         String   @id @default(cuid())
+  shopId     String
+  productId  String
+  quantity   Int
+  threshold  Int      @default(5)
+  avgCost    Decimal  @db.Decimal @default("0")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  shop      Shop        @relation(fields: [shopId], references: [id])
+  product   Product     @relation(fields: [productId], references: [id])
+  movements StockMovement[]
+
+  @@unique([shopId, productId])
+}
+
+model StockMovement {
+  id           String    @id @default(cuid())
+  inventoryId  String
+  type         StockMovementType
+  quantity     Int
+  unitPrice    Decimal?  @db.Decimal
+  refId        String?
+  createdById  String?
+  createdAt    DateTime  @default(now())
+
+  inventory Inventory @relation(fields: [inventoryId], references: [id])
+  createdBy User?     @relation(fields: [createdById], references: [id])
+}
+
+
+enum StockMovementType {
+  STOCK_IN
+  STOCK_OUT
+  ADJUSTMENT
+  TRANSFER_IN
+  TRANSFER_OUT
+}
+
+model Invoice {
+  id            String    @id @default(cuid())
+  invoiceNo     String    @unique
+  shopId        String
+  createdById   String
+  patientId     String?      // added
+  customerName  String?
+  customerPhone String?
+  purchaseDate  DateTime  @default(now())
+  deliveryDate  DateTime?
+  subtotal      Decimal   @db.Decimal(12,2) @default(0)
+  gst           Decimal   @db.Decimal(12,2) @default(0)
+  total         Decimal   @db.Decimal(12,2) @default(0)
+  advance       Decimal   @db.Decimal(12,2) @default(0)
+  due           Decimal   @db.Decimal(12,2) @default(0)
+  createdAt     DateTime  @default(now())
+
+  items     InvoiceItem[]
+  shop      Shop    @relation(fields:[shopId], references:[id])
+  createdBy User    @relation("UserInvoices", fields:[createdById], references:[id])
+  patient   Patient? @relation(fields:[patientId], references:[id])   // new relation
+  auditLogs AuditLog[]
+}
+
+
+model InvoiceItem {
+  id        String   @id @default(cuid())
+  invoiceId String
+  productId String
+  qty       Int
+  rate      Decimal  @db.Decimal
+  discount  Decimal  @db.Decimal @default(0)
+  total     Decimal  @db.Decimal
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+}
+
+
+model Patient {
+  id            String  @id @default(cuid())
+  name          String
+  phone         String  @unique
+  dob           DateTime?
+  loyalty       Loyalty?
+  invoices      Invoice[]
+  appointments  Appointment[]
+  prescriptions Prescription[]
+  createdAt     DateTime @default(now())
+}
+
+model Loyalty {
+  id        String @id @default(cuid())
+  patientId String @unique
+  points    Int    @default(0)
+  tier      String?
+  updatedAt DateTime @updatedAt
+
+  patient Patient @relation(fields:[patientId], references:[id])
+}
+
+model Appointment {
+  id          String   @id @default(cuid())
+  shopId      String
+  patientId   String
+  doctorId    String?
+  scheduledAt DateTime
+  status      AppointmentStatus @default(SCHEDULED)
+  createdById String
+  createdAt   DateTime @default(now())
+
+  shop    Shop    @relation(fields:[shopId], references:[id])
+  patient Patient @relation(fields:[patientId], references:[id])
+  doctor  User?   @relation("DoctorAppointments", fields:[doctorId], references:[id])
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Prescription {
+  id        String  @id @default(cuid())
+  patientId String
+  doctorId  String?
+  createdAt DateTime @default(now())
+
+  patient Patient @relation(fields:[patientId], references:[id])
+  doctor  User?   @relation("DoctorPrescriptions", fields:[doctorId], references:[id])
+}
+
+model Slip {
+  id          String @id @default(cuid())
+  slipNo      String @unique
+  shopId      String
+  createdById String
+  customerName String?
+  details     String?
+  createdAt   DateTime @default(now())
+}
+
+model Attendance {
+  id        String   @id @default(cuid())
+  userId    String
+  shopId    String?
+  date      DateTime
+  checkIn   DateTime
+  checkOut  DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields:[userId], references:[id])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  invoiceId String?
+  action    String
+  target    String?
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  user    User?    @relation(fields:[userId], references:[id])
+  invoice Invoice? @relation(fields:[invoiceId], references:[id])
+}
